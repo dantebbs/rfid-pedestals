@@ -47,7 +47,8 @@ struct Config {
   uint16_t version;
   uint16_t size;
   ReaderConfig reader[MAX_READERS];
-  uint16_t removeMs;      // tag unseen this long -> "-" event
+  uint8_t arriveScans;    // seen this many scans in a row -> "+" event
+  uint8_t departScans;    // missed this many scans in a row -> "-" event
   uint16_t pollPeriodMs;  // NCI TOTAL_DURATION of the PN7160 polling loop
   uint16_t rfOffMs;       // RF field-off pause between presence checks
   uint8_t techMask;       // TechBits

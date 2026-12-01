@@ -184,7 +184,9 @@ char tagMapEvent(bool appeared, uint8_t reader, const char* uid) {
       return 0;
     }
   }
-  return KEYS[reader][2 * i + (appeared ? 0 : 1)];
+  // Only removal types a key; the '+' column is kept in the table but stays silent.
+  if (appeared) return 0;
+  return KEYS[reader][2 * i + 1];
 }
 
 void tagMapPrint(Print& out) {
@@ -197,7 +199,7 @@ void tagMapPrint(Print& out) {
     snprintf(line, sizeof(line), "tag %u: %s", i + 1, store.tag[i][0] ? store.tag[i] : "(free)");
     out.println(line);
   }
-  out.println("          tag1 tag2 tag3 tag4 tag5   (+ -)");
+  out.println("          tag1 tag2 tag3 tag4 tag5   (+ -, + is silent)");
   for (uint8_t r = 0; r < MAX_READERS; r++) {
     char* p = line + snprintf(line, sizeof(line), "reader %u ", r + 1);
     for (uint8_t i = 0; i < MAP_TAGS; i++) p += sprintf(p, "  %c %c", KEYS[r][2 * i], KEYS[r][2 * i + 1]);

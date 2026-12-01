@@ -2,6 +2,7 @@
 //
 // Rows are readers, columns are tags: each of the five tags owns two columns,
 // the first for "presented" (+) and the second for "removed" (-).
+// Only the "removed" key is sent: presenting a mapped tag types nothing.
 //
 //            tag1 + -   tag2 + -   tag3 + -   tag4 + -   tag5 + -
 //   reader 1    q w        e r        t y        u i        o p

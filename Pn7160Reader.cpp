@@ -1,4 +1,5 @@
 #include "Pn7160Reader.h"
+#include "TagTracker.h"
 #include "Log.h"
 
 // NCI message types (top three bits of the first header byte).
@@ -352,6 +353,7 @@ void Pn7160Reader::service(uint32_t nowMs) {
       // The turn ends once the chip has confirmed RF is off.
       if (rfOwner_ == (int8_t)index_ && (!deactNtfExpected_ || gotDeactNtf_ || elapsed >= DEACT_NTF_WAIT_MS)) {
         releaseRf();
+        trackerScanDone(index_);  // this turn's sightings are all in
       }
       // rfoff: pause between one reader's field going off and the next
       // one's going on.

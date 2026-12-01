@@ -3,7 +3,7 @@
 Firmware for an Arduino Due that watches up to five NXP PN7160/PN7161 NFC
 readers and reports tags to a PC over USB.
 
-* **HID:** one key press per tag event, looked up in the reader/tag map (see
+* **HID:** one key press when a tag is removed, looked up in the reader/tag map (see
   "Tag map" below). With `set output id` it sends `<reader>+<UID>` when a tag
   appears and `<reader>-<UID>` when it leaves instead, e.g. `1+04A1B2C3D4E5F6`.
 * **CDC (virtual serial port):** debug telemetry and a configuration CLI.
@@ -66,7 +66,9 @@ Every row can be changed from the CLI (`reader 5 bus 0`, `reader 3 irq 40`, ...)
 
 The map turns "tag N presented at / removed from reader R" into one key. Rows
 are readers, and each tag owns two columns: the first for presented (+), the
-second for removed (-).
+second for removed (-). **Only removal sends a key:** presenting a mapped tag
+types nothing, so the + columns are silent. Learning and key tags still happen
+on presentation as before.
 
 ```
           tag1  tag2  tag3  tag4  tag5
@@ -86,7 +88,8 @@ The keys are sent alone, without Enter.
 **Key tags.** Up to ten key tags, numbered 0 to 9. Type `key 0 learn` in the CLI
 (`tag 0 learn` works too), then present the tag you want as key 0 at any reader.
 Key tags never type anything. Presenting the same key tag twice within 5 seconds
-(lift it off for at least the `remove` time, 0.5 s by default, in between) erases
+(each presentation and the lift-off in between must last at least 6 scans, about
+0.9 s, to count) erases
 the map, and the next five new tags are learned in order.
 
 The five tag IDs and the key tags are saved in flash as they are learned, so they
@@ -123,9 +126,20 @@ reader takes its turn. With the defaults, one round of four readers takes
 roughly 0.15 s.
 
 A tag that stays put is seen again on every turn, and a tag that is removed
-stops being seen. It is reported gone (`<reader>-UID`) once it has been
-missed for `remove` ms (default 300) or two full rounds, whichever is longer.
-Several tags on one reader are each tracked.
+stops being seen. For noise immunity both directions are counted in scans
+(turns of that reader), not milliseconds:
+
+* **Arrival:** a tag counts as arrived (`<reader>+UID`) only after it has been
+  seen on `arrive` scans in a row (default 6, about 0.9 s with four readers).
+  A single miss restarts the count, so a tag that flickers never arrives.
+* **Removal:** an arrived tag counts as gone (`<reader>-UID`, and its map key)
+  only after it has been missed on `depart` scans in a row (default 6). A
+  single good read restarts that count.
+
+If a reader goes offline or stops finishing scans for 3 s, its tags are
+forgotten silently: no `-` event and no key is sent (the log notes it). When
+the reader comes back, a tag still on it arrives again after 6 scans. `tags` shows each tag's progress. Several tags on one reader
+are each tracked.
 
 ## CLI
 
@@ -142,7 +156,8 @@ reader <1-5> bus <0|1>
 reader <1-5> addr <hex>     0x28..0x2B
 reader <1-5> irq <pin>
 reader <1-5> ven <pin|none>
-set remove <ms>             unseen this long -> '-' event (default 300)
+set arrive <scans>          seen this many scans in a row -> '+' event (default 6)
+set depart <scans>          missed this many scans in a row -> '-' event (default 6)
 set poll <ms>               RF-on time per reader turn (default 50)
 set rfoff <ms>              gap between one reader's RF off and the next one's on (default 5)
 set tech <letters>          any of A B F V (default A)

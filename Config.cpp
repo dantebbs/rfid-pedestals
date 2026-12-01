@@ -5,7 +5,7 @@
 // stalls code fetch. Uploading a new sketch erases the whole flash, which
 // puts the config back to defaults.
 static const uint32_t CFG_MAGIC = 0x52464944;  // "RFID"
-static const uint16_t CFG_VERSION = 1;
+static const uint16_t CFG_VERSION = 2;
 static const uint32_t FLASH_BANK1_ADDR = 0x000C0000;
 static const uint32_t FLASH_BANK1_SIZE = 0x00040000;
 static const uint32_t FLASH_PAGE_SIZE = 256;
@@ -38,7 +38,10 @@ void configDefaults(Config& c) {
 
   // Tuned on the installation (2026-11-19): ISO 14443A tags only, short RF
   // turns, so four readers take turns in about 0.15 s.
-  c.removeMs = 300;
+  // Noisy site (2026-12-01): a tag must be seen, or missed, on 6 scans in a
+  // row of its reader before it counts as arrived, or removed.
+  c.arriveScans = 6;
+  c.departScans = 6;
   c.pollPeriodMs = 50;
   c.rfOffMs = 5;
   c.techMask = TECH_A;

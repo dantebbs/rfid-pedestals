@@ -21,7 +21,8 @@ static const char HELP[] =
     "  reader <1-5> addr <hex>     0x28..0x2B, set by the HIF1/HIF2 pins\n"
     "  reader <1-5> irq <pin|none>  none: no IRQ wire, poll the reader\n"
     "  reader <1-5> ven <pin|none>\n"
-    "  set remove <ms>             unseen this long -> '-' event (default 300; at least 2 scan rounds)\n"
+    "  set arrive <scans>          seen this many scans in a row -> '+' event (default 6)\n"
+    "  set depart <scans>          missed this many scans in a row -> '-' event (default 6)\n"
     "  set poll <ms>               RF-on time per reader turn (default 50)\n"
     "  set rfoff <ms>              gap between one reader's RF off and the next one's on (default 5)\n"
     "  set tech <letters>          any of A B F V (default A; F = FeliCa, old firmware only)\n"
@@ -84,9 +85,9 @@ static void printSettings() {
   if (cfg.techMask & TECH_V) tech[n++] = 'V';
   tech[n] = 0;
   snprintf(buf, sizeof(buf),
-           "remove %u ms, poll %u ms, rfoff %u ms, tech %s, output %s, hid %s, enter %s, kbdelay %u ms, "
+           "arrive %u scans, depart %u scans, poll %u ms, rfoff %u ms, tech %s, output %s, hid %s, enter %s, kbdelay %u ms, "
            "log %u, i2c %lu Hz",
-           cfg.removeMs, cfg.pollPeriodMs, cfg.rfOffMs, tech, cfg.outputMode == OUT_ID ? "id" : "map", hidModeName(cfg.hidMode),
+           cfg.arriveScans, cfg.departScans, cfg.pollPeriodMs, cfg.rfOffMs, tech, cfg.outputMode == OUT_ID ? "id" : "map", hidModeName(cfg.hidMode),
            cfg.hidEnter ? "on" : "off", cfg.kbDelayMs, cfg.logLevel, (unsigned long)cfg.i2cHz);
   CLI.println(buf);
 }
@@ -192,8 +193,10 @@ static void cmdSet(char* args[], int argc) {
   const char* val = argc > 2 ? args[2] : nullptr;
   long n;
   uint8_t b;
-  if (!strcasecmp(what, "remove") && parseNum(val, 50, 60000, n)) {
-    cfg.removeMs = n;
+  if (!strcasecmp(what, "arrive") && parseNum(val, 1, 50, n)) {
+    cfg.arriveScans = n;
+  } else if (!strcasecmp(what, "depart") && parseNum(val, 1, 50, n)) {
+    cfg.departScans = n;
   } else if (!strcasecmp(what, "poll") && parseNum(val, 10, 5000, n)) {
     cfg.pollPeriodMs = n;
     restartAll();
@@ -236,7 +239,7 @@ static void cmdSet(char* args[], int argc) {
       if (i2cBus(i).started()) i2cBus(i).begin(cfg.i2cHz);
     }
   } else {
-    CLI.println("usage: set <remove|poll|rfoff|tech|output|hid|enter|kbdelay|log|i2c> <value>");
+    CLI.println("usage: set <arrive|depart|poll|rfoff|tech|output|hid|enter|kbdelay|log|i2c> <value>");
     return;
   }
   printSettings();
